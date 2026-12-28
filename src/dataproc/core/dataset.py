@@ -23,7 +23,7 @@ class Dataset:
     """Provide a unified interface for dataset operations."""
 
     def __init__(self, dataframe: pd.DataFrame) -> None:
-        """Initialize a Dataset with a Pandas DataFrame."""
+        """Initialize a Dataset with an independent DataFrame copy."""
 
         if not isinstance(dataframe, pd.DataFrame):
             raise DataValidationError(
@@ -31,6 +31,23 @@ class Dataset:
             )
 
         self._dataframe = dataframe.copy()
+
+    @classmethod
+    def _from_owned_dataframe(
+        cls,
+        dataframe: pd.DataFrame,
+    ) -> "Dataset":
+        """Create a Dataset from a newly owned internal DataFrame."""
+
+        if not isinstance(dataframe, pd.DataFrame):
+            raise DataValidationError(
+                "Input must be a Pandas DataFrame."
+            )
+
+        dataset = cls.__new__(cls)
+        dataset._dataframe = dataframe
+
+        return dataset
 
     @classmethod
     def from_csv(
@@ -47,7 +64,7 @@ class Dataset:
             has_header=has_header,
         )
 
-        return cls(dataframe)
+        return cls._from_owned_dataframe(dataframe)
 
     @classmethod
     def from_json(cls, path: str | Path) -> "Dataset":
@@ -55,7 +72,7 @@ class Dataset:
 
         dataframe = read_json(path)
 
-        return cls(dataframe)
+        return cls._from_owned_dataframe(dataframe)
 
     @classmethod
     def from_parquet(cls, path: str | Path) -> "Dataset":
@@ -63,7 +80,7 @@ class Dataset:
 
         dataframe = read_parquet(path)
 
-        return cls(dataframe)
+        return cls._from_owned_dataframe(dataframe)
 
     @property
     def dataframe(self) -> pd.DataFrame:
@@ -86,7 +103,7 @@ class Dataset:
             condition,
         )
 
-        return Dataset(dataframe)
+        return self._from_owned_dataframe(dataframe)
 
     def select(self, columns: list[str]) -> "Dataset":
         """Select specified columns from the dataset."""
@@ -96,7 +113,7 @@ class Dataset:
             columns,
         )
 
-        return Dataset(dataframe)
+        return self._from_owned_dataframe(dataframe)
 
     def sort(
         self,
@@ -111,24 +128,26 @@ class Dataset:
             ascending=ascending,
         )
 
-        return Dataset(dataframe)
+        return self._from_owned_dataframe(dataframe)
 
     def transform(
         self,
         column: str,
         transformation: Callable,
         new_column: str | None = None,
+        vectorized: bool = False,
     ) -> "Dataset":
-        """Transform an existing column or create a new column."""
+        """Transform a column using scalar or vectorized processing."""
 
         dataframe = transform_column(
             self._dataframe,
             column,
             transformation,
             new_column=new_column,
+            vectorized=vectorized,
         )
 
-        return Dataset(dataframe)
+        return self._from_owned_dataframe(dataframe)
 
     def iter_batches(
         self,

@@ -12,8 +12,13 @@ def transform_column(
     column: str,
     transformation: Callable,
     new_column: str | None = None,
+    vectorized: bool = False,
 ) -> pd.DataFrame:
-    """Transform an existing column or create a new column."""
+    """Transform a column using scalar or vectorized processing.
+
+    Scalar mode applies the callable to individual values.
+    Vectorized mode passes the complete Pandas Series to the callable.
+    """
 
     if not isinstance(dataframe, pd.DataFrame):
         raise DataValidationError(
@@ -35,6 +40,11 @@ def transform_column(
             "Transformation must be a callable function."
         )
 
+    if not isinstance(vectorized, bool):
+        raise DataValidationError(
+            "Vectorized must be a boolean."
+        )
+
     if new_column is not None:
         if not isinstance(new_column, str) or not new_column.strip():
             raise DataValidationError(
@@ -46,15 +56,24 @@ def transform_column(
                 f"Column '{new_column}' already exists in dataset."
             )
 
-    dataframe = dataframe.copy()
+    result = dataframe.copy()
 
-    if new_column is not None:
-        dataframe[new_column] = dataframe[column].apply(
-            transformation
-        )
+    if vectorized:
+        transformed = transformation(result[column])
+
+        if not isinstance(transformed, pd.Series):
+            raise DataValidationError(
+                "Vectorized transformation must return a Pandas Series."
+            )
+
+        if not transformed.index.equals(result.index):
+            raise DataValidationError(
+                "Vectorized transformation must preserve the Series index."
+            )
     else:
-        dataframe[column] = dataframe[column].apply(
-            transformation
-        )
+        transformed = result[column].apply(transformation)
 
-    return dataframe
+    target_column = new_column if new_column is not None else column
+    result[target_column] = transformed
+
+    return result
