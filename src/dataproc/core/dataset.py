@@ -1,13 +1,15 @@
 """Unified dataset interface."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pandas as pd
 
 from ..core.schema import DataSchema
 from ..exceptions import DataValidationError
+from ..execution import BatchProcessor, StreamingProcessor
 from ..io.readers import read_csv, read_json, read_parquet
+from ..pipeline import StreamingPipeline
 from ..transformations import (
     filter_dataframe,
     select_columns,
@@ -127,3 +129,64 @@ class Dataset:
         )
 
         return Dataset(dataframe)
+
+    def iter_batches(
+        self,
+        batch_size: int = 1000,
+    ) -> Iterator[pd.DataFrame]:
+        """Yield the in-memory dataset as configurable batches."""
+
+        processor = BatchProcessor(
+            self._dataframe,
+            batch_size=batch_size,
+        )
+
+        yield from processor.process_batches()
+
+    @classmethod
+    def stream(
+        cls,
+        path: str | Path,
+        file_format: str,
+        chunk_size: int = 1000,
+        delimiter: str = ",",
+        has_header: bool = True,
+    ) -> Iterator[pd.DataFrame]:
+        """Stream file data as incremental DataFrame batches."""
+
+        processor = StreamingProcessor(
+            path=path,
+            file_format=file_format,
+            chunk_size=chunk_size,
+            delimiter=delimiter,
+            has_header=has_header,
+        )
+
+        yield from processor.stream()
+
+    @classmethod
+    def stream_pipeline(
+        cls,
+        path: str | Path,
+        file_format: str,
+        processors: list[
+            Callable[[pd.DataFrame], pd.DataFrame]
+        ] | None = None,
+        chunk_size: int = 1000,
+        delimiter: str = ",",
+        has_header: bool = True,
+    ) -> StreamingPipeline:
+        """Create a processing pipeline for streamed file batches."""
+
+        source = StreamingProcessor(
+            path=path,
+            file_format=file_format,
+            chunk_size=chunk_size,
+            delimiter=delimiter,
+            has_header=has_header,
+        )
+
+        return StreamingPipeline(
+            source=source,
+            processors=processors,
+        )
