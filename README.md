@@ -494,3 +494,51 @@ Explicit batch or chunk size arguments take precedence over configuration defaul
 ### Reliability Improvements
 
 These improvements provide consistent error reporting, centralized configuration validation, structured diagnostic information, and better visibility into data processing operations.
+
+## Automated Testing and Code Quality
+
+The project includes automated unit, integration, and performance-related tests.
+
+### Test Organization
+
+- `tests/unit/`: Tests individual framework components, including readers, schemas, transformations, configuration, logging, batch processing, and streaming.
+- `tests/integration/`: Tests complete data processing workflows across framework components.
+- `tests/performance/`: Tests benchmark functionality and performance measurement utilities.
+
+### Running Tests
+
+Run the complete test suite:
+
+    python -m pytest
+
+### Code Quality Checks
+
+Run Ruff to check code quality and common Python issues:
+
+    python -m ruff check .
+
+### Continuous Integration
+
+GitHub Actions automatically runs the test suite and Ruff checks when changes are pushed to the `main` branch or a pull request targets `main`.
+
+Workflow configuration:
+
+    .github/workflows/quality.yml
+
+## Reproducible Examples
+
+The `examples/` directory contains standalone workflows demonstrating the framework API.
+
+Each example generates its own sample data and can be executed independently.
+
+Run examples from the project root:
+
+    PYTHONPATH=src python examples/01_basic_data_loading.py
+    PYTHONPATH=src python examples/02_schema_validation.py
+    PYTHONPATH=src python examples/03_data_transformations.py
+    PYTHONPATH=src python examples/04_batch_processing.py
+    PYTHONPATH=src python examples/05_streaming_processing.py
+    PYTHONPATH=src python examples/06_streaming_pipeline.py
+    PYTHONPATH=src python examples/07_structured_logging.py
+
+See [examples/README.md](examples/README.md) for descriptions and execution instructions.
