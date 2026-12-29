@@ -24,28 +24,20 @@ class BatchProcessor:
         """Initialize the batch processor."""
 
         if not isinstance(dataframe, pd.DataFrame):
-            raise DataValidationError(
-                "Input must be a Pandas DataFrame."
-            )
+            raise DataValidationError("Input must be a Pandas DataFrame.")
 
         if config is not None and not isinstance(config, FrameworkConfig):
-            raise DataConfigurationError(
-                "config must be a FrameworkConfig instance."
-            )
+            raise DataConfigurationError("config must be a FrameworkConfig instance.")
 
         settings = config or FrameworkConfig()
-        resolved_batch_size = (
-            settings.batch_size if batch_size is None else batch_size
-        )
+        resolved_batch_size = settings.batch_size if batch_size is None else batch_size
 
         if (
             isinstance(resolved_batch_size, bool)
             or not isinstance(resolved_batch_size, int)
             or resolved_batch_size <= 0
         ):
-            raise DataValidationError(
-                "Batch size must be a positive integer."
-            )
+            raise DataValidationError("Batch size must be a positive integer.")
 
         self._dataframe = dataframe
         self.batch_size = resolved_batch_size

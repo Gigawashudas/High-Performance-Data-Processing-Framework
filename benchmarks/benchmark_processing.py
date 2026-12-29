@@ -47,9 +47,7 @@ def measure(
     _, peak_memory = tracemalloc.get_traced_memory()
     tracemalloc.stop()
 
-    rows_per_second = (
-        processed_rows / elapsed_time if elapsed_time > 0 else 0
-    )
+    rows_per_second = processed_rows / elapsed_time if elapsed_time > 0 else 0
 
     return {
         "name": name,
@@ -191,10 +189,7 @@ def main() -> None:
         {
             "id": range(args.rows),
             "value": [index % 10000 for index in range(args.rows)],
-            "category": [
-                f"category_{index % 10}"
-                for index in range(args.rows)
-            ],
+            "category": [f"category_{index % 10}" for index in range(args.rows)],
         }
     )
 

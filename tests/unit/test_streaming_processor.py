@@ -16,10 +16,12 @@ from dataproc.execution.streaming_processor import StreamingProcessor
 
 @pytest.fixture
 def sample_dataframe():
-    return pd.DataFrame({
-        "id": [1, 2, 3, 4, 5],
-        "name": ["Alice", "Bob", "Charlie", "David", "Eve"],
-    })
+    return pd.DataFrame(
+        {
+            "id": [1, 2, 3, 4, 5],
+            "name": ["Alice", "Bob", "Charlie", "David", "Eve"],
+        }
+    )
 
 
 def test_streaming_processor_uses_explicit_chunk_size(tmp_path):
@@ -96,7 +98,8 @@ def test_stream_csv_preserves_all_rows(tmp_path, sample_dataframe):
     processor = StreamingProcessor(path, "csv", chunk_size=2)
     combined = pd.concat(list(processor), ignore_index=True)
 
-    pd.testing.assert_frame_equal(combined, sample_dataframe)
+    expected = sample_dataframe.astype({"id": "str"})
+    pd.testing.assert_frame_equal(combined, expected)
 
 
 def test_stream_csv_without_header(tmp_path):

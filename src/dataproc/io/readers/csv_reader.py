@@ -25,9 +25,7 @@ def read_csv(
 
     try:
         if len(delimiter) != 1:
-            raise DataLoadingError(
-                "Delimiter must be exactly one character."
-            )
+            raise DataLoadingError("Delimiter must be exactly one character.")
 
         with Path(path).open("r", encoding="utf-8", newline="") as file:
             if has_header:
@@ -38,10 +36,7 @@ def read_csv(
                 rows = list(reader)
 
                 if rows:
-                    columns = [
-                        f"column_{i + 1}"
-                        for i in range(len(rows[0]))
-                    ]
+                    columns = [f"column_{i + 1}" for i in range(len(rows[0]))]
                     dataframe = pd.DataFrame(rows, columns=columns)
                 else:
                     dataframe = pd.DataFrame()
@@ -71,6 +66,4 @@ def read_csv(
             "CSV loading failed",
             extra={"context": {"path": str(path)}},
         )
-        raise DataLoadingError(
-            f"Unable to load CSV file: {exc}"
-        ) from exc
+        raise DataLoadingError(f"Unable to load CSV file: {exc}") from exc

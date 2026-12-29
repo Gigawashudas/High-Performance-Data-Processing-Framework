@@ -28,7 +28,9 @@ def test_pipeline_rejects_non_iterable_source():
 
 
 def test_pipeline_accepts_initial_processors(sample_batches):
-    processor = lambda batch: batch.copy()
+    def processor(batch):
+        return batch.copy()
+
     pipeline = StreamingPipeline(sample_batches, [processor])
 
     assert pipeline.processors == [processor]

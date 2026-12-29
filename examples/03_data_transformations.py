@@ -8,11 +8,13 @@ from dataproc import Dataset
 def main() -> None:
     """Apply filtering, selection, sorting, and transformation."""
 
-    dataframe = pd.DataFrame({
-        "name": ["Alice", "Bob", "Charlie", "David"],
-        "age": [25, 30, 35, 28],
-        "score": [85, 90, 78, 95],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "name": ["Alice", "Bob", "Charlie", "David"],
+            "age": [25, 30, 35, 28],
+            "score": [85, 90, 78, 95],
+        }
+    )
 
     dataset = Dataset(dataframe)
 

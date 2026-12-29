@@ -4,13 +4,17 @@ import csv
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import pandas as pd
+
 from dataproc import Dataset, FrameworkConfig
 
 
 def filter_high_scores(dataframe):
     """Keep records with scores of at least 80."""
 
-    return dataframe.loc[dataframe["score"] >= 80].copy()
+    result = dataframe.copy()
+    result["score"] = pd.to_numeric(result["score"])
+    return result.loc[result["score"] >= 80].copy()
 
 
 def add_double_score(dataframe):
@@ -30,13 +34,15 @@ def main() -> None:
         with csv_path.open("w", encoding="utf-8", newline="") as file:
             writer = csv.writer(file)
             writer.writerow(["name", "score"])
-            writer.writerows([
-                ["Alice", 85],
-                ["Bob", 72],
-                ["Charlie", 90],
-                ["David", 65],
-                ["Eve", 88],
-            ])
+            writer.writerows(
+                [
+                    ["Alice", 85],
+                    ["Bob", 72],
+                    ["Charlie", 90],
+                    ["David", 65],
+                    ["Eve", 88],
+                ]
+            )
 
         config = FrameworkConfig(chunk_size=2)
 

@@ -15,11 +15,13 @@ from benchmarks.benchmark_processing import (
 
 
 def sample_dataframe():
-    return pd.DataFrame({
-        "id": range(10),
-        "value": [index * 1000 for index in range(10)],
-        "category": [f"category_{index % 2}" for index in range(10)],
-    })
+    return pd.DataFrame(
+        {
+            "id": range(10),
+            "value": [index * 1000 for index in range(10)],
+            "category": [f"category_{index % 2}" for index in range(10)],
+        }
+    )
 
 
 def test_create_csv_generates_requested_rows(tmp_path):

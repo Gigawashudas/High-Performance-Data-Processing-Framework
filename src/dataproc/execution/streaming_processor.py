@@ -34,43 +34,29 @@ class StreamingProcessor:
         """Initialize the streaming processor."""
 
         if config is not None and not isinstance(config, FrameworkConfig):
-            raise DataConfigurationError(
-                "config must be a FrameworkConfig instance."
-            )
+            raise DataConfigurationError("config must be a FrameworkConfig instance.")
 
         settings = config or FrameworkConfig()
-        resolved_chunk_size = (
-            settings.chunk_size if chunk_size is None else chunk_size
-        )
+        resolved_chunk_size = settings.chunk_size if chunk_size is None else chunk_size
 
         if not isinstance(path, (str, Path)) or not str(path).strip():
-            raise DataValidationError(
-                "File path must be a non-empty string or Path."
-            )
+            raise DataValidationError("File path must be a non-empty string or Path.")
 
         if file_format not in {"csv", "json", "parquet"}:
-            raise DataValidationError(
-                "File format must be csv, json, or parquet."
-            )
+            raise DataValidationError("File format must be csv, json, or parquet.")
 
         if (
             isinstance(resolved_chunk_size, bool)
             or not isinstance(resolved_chunk_size, int)
             or resolved_chunk_size <= 0
         ):
-            raise DataValidationError(
-                "Chunk size must be a positive integer."
-            )
+            raise DataValidationError("Chunk size must be a positive integer.")
 
         if not isinstance(delimiter, str) or len(delimiter) != 1:
-            raise DataValidationError(
-                "Delimiter must be exactly one character."
-            )
+            raise DataValidationError("Delimiter must be exactly one character.")
 
         if not isinstance(has_header, bool):
-            raise DataValidationError(
-                "has_header must be a boolean."
-            )
+            raise DataValidationError("has_header must be a boolean.")
 
         self.path = Path(path)
         self.file_format = file_format
@@ -132,10 +118,7 @@ class StreamingProcessor:
                     if first_row is None:
                         return
 
-                    columns = [
-                        f"column_{index + 1}"
-                        for index in range(len(first_row))
-                    ]
+                    columns = [f"column_{index + 1}" for index in range(len(first_row))]
                     rows = chain([first_row], reader)
 
                 chunk_number = 0
@@ -162,9 +145,7 @@ class StreamingProcessor:
                     yield dataframe
 
         except (OSError, UnicodeError, csv.Error, ValueError) as exc:
-            raise DataLoadingError(
-                f"Unable to stream CSV file: {exc}"
-            ) from exc
+            raise DataLoadingError(f"Unable to stream CSV file: {exc}") from exc
 
     def _stream_json(self) -> Iterator[pd.DataFrame]:
         """Stream JSON Lines records in configurable chunks."""
@@ -226,9 +207,7 @@ class StreamingProcessor:
                     yield dataframe
 
         except (OSError, UnicodeError) as exc:
-            raise DataLoadingError(
-                f"Unable to stream JSON file: {exc}"
-            ) from exc
+            raise DataLoadingError(f"Unable to stream JSON file: {exc}") from exc
 
     def _stream_parquet(self) -> Iterator[pd.DataFrame]:
         """Stream Parquet records using PyArrow record batches."""
@@ -239,9 +218,7 @@ class StreamingProcessor:
             parquet_file = parquet.ParquetFile(self.path)
             chunk_number = 0
 
-            for batch in parquet_file.iter_batches(
-                batch_size=self.chunk_size
-            ):
+            for batch in parquet_file.iter_batches(batch_size=self.chunk_size):
                 chunk_number += 1
                 dataframe = batch.to_pandas()
 
@@ -261,9 +238,7 @@ class StreamingProcessor:
             if isinstance(exc, DataLoadingError):
                 raise
 
-            raise DataLoadingError(
-                f"Unable to stream Parquet file: {exc}"
-            ) from exc
+            raise DataLoadingError(f"Unable to stream Parquet file: {exc}") from exc
 
     def __iter__(self) -> Iterator[pd.DataFrame]:
         """Allow direct iteration over streamed dataset chunks."""

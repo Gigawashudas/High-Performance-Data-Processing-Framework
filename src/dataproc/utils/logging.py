@@ -52,9 +52,7 @@ def configure_logging(
     """Configure the dataproc logger using framework settings."""
 
     if config is not None and not isinstance(config, FrameworkConfig):
-        raise DataConfigurationError(
-            "config must be a FrameworkConfig instance."
-        )
+        raise DataConfigurationError("config must be a FrameworkConfig instance.")
 
     settings = config or FrameworkConfig()
     logger = logging.getLogger("dataproc")
@@ -69,9 +67,7 @@ def configure_logging(
             handler.setFormatter(JSONFormatter())
         else:
             handler.setFormatter(
-                logging.Formatter(
-                    "%(asctime)s %(levelname)s %(name)s: %(message)s"
-                )
+                logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
             )
 
         logger.addHandler(handler)
@@ -79,9 +75,7 @@ def configure_logging(
         formatter = (
             JSONFormatter()
             if settings.log_format == "json"
-            else logging.Formatter(
-                "%(asctime)s %(levelname)s %(name)s: %(message)s"
-            )
+            else logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
         )
 
         for handler in logger.handlers:

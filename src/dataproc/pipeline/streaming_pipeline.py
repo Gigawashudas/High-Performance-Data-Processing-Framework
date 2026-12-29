@@ -16,9 +16,7 @@ class StreamingPipeline:
     def __init__(
         self,
         source: Iterable[pd.DataFrame],
-        processors: Iterable[
-            Callable[[pd.DataFrame], pd.DataFrame]
-        ] | None = None,
+        processors: Iterable[Callable[[pd.DataFrame], pd.DataFrame]] | None = None,
     ) -> None:
         """Initialize the pipeline with a batch source and processors."""
 
@@ -28,9 +26,7 @@ class StreamingPipeline:
             )
 
         self.source = source
-        self.processors: list[
-            Callable[[pd.DataFrame], pd.DataFrame]
-        ] = []
+        self.processors: list[Callable[[pd.DataFrame], pd.DataFrame]] = []
 
         if processors is not None:
             for processor in processors:
@@ -43,9 +39,7 @@ class StreamingPipeline:
         """Add a processing function to the pipeline."""
 
         if not callable(processor):
-            raise DataValidationError(
-                "Each pipeline processor must be callable."
-            )
+            raise DataValidationError("Each pipeline processor must be callable.")
 
         self.processors.append(processor)
 
@@ -92,8 +86,7 @@ class StreamingPipeline:
 
                     if not isinstance(processed_batch, pd.DataFrame):
                         raise DataValidationError(
-                            "Each processing function must return a "
-                            "Pandas DataFrame."
+                            "Each processing function must return a Pandas DataFrame."
                         )
 
                 logger.debug(

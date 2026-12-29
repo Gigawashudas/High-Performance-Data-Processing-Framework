@@ -14,11 +14,13 @@ from dataproc import (
 
 @pytest.fixture
 def sample_dataframe():
-    return pd.DataFrame({
-        "name": ["Alice", "Bob", "Charlie"],
-        "age": [25, 30, 35],
-        "score": [85.5, 90.0, 78.5],
-    })
+    return pd.DataFrame(
+        {
+            "name": ["Alice", "Bob", "Charlie"],
+            "age": [25, 30, 35],
+            "score": [85.5, 90.0, 78.5],
+        }
+    )
 
 
 def test_dataset_initialization_creates_independent_copy(sample_dataframe):
@@ -120,9 +122,11 @@ def test_iter_batches_respects_framework_config(sample_dataframe):
 
 def test_validate_rejects_missing_required_column(sample_dataframe):
     dataset = Dataset(sample_dataframe)
-    schema = DataSchema(columns=[
-        ColumnSchema(name="salary", dtype="int64"),
-    ])
+    schema = DataSchema(
+        columns=[
+            ColumnSchema(name="salary", dtype="int64"),
+        ]
+    )
 
     with pytest.raises(DataValidationError, match="Missing required columns"):
         dataset.validate(schema)
@@ -130,10 +134,11 @@ def test_validate_rejects_missing_required_column(sample_dataframe):
 
 def test_validate_rejects_incorrect_column_type(sample_dataframe):
     dataset = Dataset(sample_dataframe)
-    schema = DataSchema(columns=[
-        ColumnSchema(name="age", dtype="float64"),
-    ])
+    schema = DataSchema(
+        columns=[
+            ColumnSchema(name="age", dtype="float64"),
+        ]
+    )
 
     with pytest.raises(DataValidationError, match="data type mismatch"):
         dataset.validate(schema)
-

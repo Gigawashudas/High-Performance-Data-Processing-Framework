@@ -21,33 +21,25 @@ class FrameworkConfig:
             ("batch_size", self.batch_size),
             ("chunk_size", self.chunk_size),
         ):
-            if (
-                isinstance(value, bool)
-                or not isinstance(value, int)
-                or value <= 0
-            ):
-                raise DataConfigurationError(
-                    f"{name} must be a positive integer."
-                )
+            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                raise DataConfigurationError(f"{name} must be a positive integer.")
 
         if not isinstance(self.log_level, str):
-            raise DataConfigurationError(
-                "log_level must be a string."
-            )
+            raise DataConfigurationError("log_level must be a string.")
 
         if self.log_level.upper() not in {
-            "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"
+            "DEBUG",
+            "INFO",
+            "WARNING",
+            "ERROR",
+            "CRITICAL",
         }:
             raise DataConfigurationError(
                 "log_level must be DEBUG, INFO, WARNING, ERROR, or CRITICAL."
             )
 
         if not isinstance(self.log_format, str):
-            raise DataConfigurationError(
-                "log_format must be a string."
-            )
+            raise DataConfigurationError("log_format must be a string.")
 
         if self.log_format not in {"json", "text"}:
-            raise DataConfigurationError(
-                "log_format must be json or text."
-            )
+            raise DataConfigurationError("log_format must be json or text.")

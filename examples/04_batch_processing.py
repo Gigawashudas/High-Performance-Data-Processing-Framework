@@ -8,10 +8,12 @@ from dataproc import Dataset, FrameworkConfig
 def main() -> None:
     """Process a dataset incrementally using batches."""
 
-    dataframe = pd.DataFrame({
-        "id": range(1, 11),
-        "value": [index * 10 for index in range(1, 11)],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "id": range(1, 11),
+            "value": [index * 10 for index in range(1, 11)],
+        }
+    )
 
     dataset = Dataset(dataframe)
 

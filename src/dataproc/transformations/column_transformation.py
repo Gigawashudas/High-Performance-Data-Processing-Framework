@@ -21,35 +21,23 @@ def transform_column(
     """
 
     if not isinstance(dataframe, pd.DataFrame):
-        raise DataValidationError(
-            "Input must be a Pandas DataFrame."
-        )
+        raise DataValidationError("Input must be a Pandas DataFrame.")
 
     if not isinstance(column, str) or not column.strip():
-        raise DataValidationError(
-            "Column name must be a non-empty string."
-        )
+        raise DataValidationError("Column name must be a non-empty string.")
 
     if column not in dataframe.columns:
-        raise DataValidationError(
-            f"Column '{column}' not found in dataset."
-        )
+        raise DataValidationError(f"Column '{column}' not found in dataset.")
 
     if not callable(transformation):
-        raise DataValidationError(
-            "Transformation must be a callable function."
-        )
+        raise DataValidationError("Transformation must be a callable function.")
 
     if not isinstance(vectorized, bool):
-        raise DataValidationError(
-            "Vectorized must be a boolean."
-        )
+        raise DataValidationError("Vectorized must be a boolean.")
 
     if new_column is not None:
         if not isinstance(new_column, str) or not new_column.strip():
-            raise DataValidationError(
-                "New column name must be a non-empty string."
-            )
+            raise DataValidationError("New column name must be a non-empty string.")
 
         if new_column in dataframe.columns:
             raise DataValidationError(

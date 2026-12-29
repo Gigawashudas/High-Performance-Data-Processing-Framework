@@ -21,14 +21,10 @@ class ColumnSchema:
         """Validate column schema configuration."""
 
         if not isinstance(self.name, str) or not self.name.strip():
-            raise DataConfigurationError(
-                "Column name must be a non-empty string."
-            )
+            raise DataConfigurationError("Column name must be a non-empty string.")
 
         if not isinstance(self.dtype, str) or not self.dtype.strip():
-            raise DataConfigurationError(
-                "Column dtype must be a non-empty string."
-            )
+            raise DataConfigurationError("Column dtype must be a non-empty string.")
 
         if not isinstance(self.required, bool):
             raise DataConfigurationError("Column required must be a boolean.")
@@ -41,9 +37,8 @@ class ColumnSchema:
             ("max_value", self.max_value),
         ):
             if constraint_value is not None:
-                if (
-                    isinstance(constraint_value, bool)
-                    or not isinstance(constraint_value, (int, float))
+                if isinstance(constraint_value, bool) or not isinstance(
+                    constraint_value, (int, float)
                 ):
                     raise DataConfigurationError(
                         f"{constraint_name} must be a numeric value."
@@ -60,8 +55,7 @@ class ColumnSchema:
             and self.min_value > self.max_value
         ):
             raise DataConfigurationError(
-                f"Minimum value cannot exceed maximum value "
-                f"for column '{self.name}'."
+                f"Minimum value cannot exceed maximum value for column '{self.name}'."
             )
 
 
@@ -76,26 +70,17 @@ class DataSchema:
         """Validate dataset schema configuration."""
 
         if not isinstance(self.columns, list):
-            raise DataConfigurationError(
-                "Schema columns must be provided as a list."
-            )
+            raise DataConfigurationError("Schema columns must be provided as a list.")
 
-        if not all(
-            isinstance(column, ColumnSchema)
-            for column in self.columns
-        ):
+        if not all(isinstance(column, ColumnSchema) for column in self.columns):
             raise DataConfigurationError(
                 "Every schema column must be a ColumnSchema instance."
             )
 
         if not isinstance(self.allow_extra_columns, bool):
-            raise DataConfigurationError(
-                "allow_extra_columns must be a boolean."
-            )
+            raise DataConfigurationError("allow_extra_columns must be a boolean.")
 
-        column_names = [
-            column.name for column in self.columns
-        ]
+        column_names = [column.name for column in self.columns]
 
         if len(column_names) != len(set(column_names)):
             raise DataConfigurationError(

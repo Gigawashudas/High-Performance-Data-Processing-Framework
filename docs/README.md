@@ -97,10 +97,12 @@ A Dataset can be initialized using a Pandas DataFrame.
 import pandas as pd
 from dataproc import Dataset
 
-dataframe = pd.DataFrame({
-    "name": ["Alice", "Bob"],
-    "age": [24, 30],
-})
+dataframe = pd.DataFrame(
+    {
+        "name": ["Alice", "Bob"],
+        "age": [24, 30],
+    }
+)
 
 dataset = Dataset(dataframe)
 ```
@@ -158,8 +160,7 @@ Example:
 dataset = Dataset.from_csv("data.csv")
 
 result = (
-    dataset
-    .filter(dataset.dataframe["age"] >= 18)
+    dataset.filter(dataset.dataframe["age"] >= 18)
     .select(["name", "age"])
     .sort(["age"], ascending=False)
 )

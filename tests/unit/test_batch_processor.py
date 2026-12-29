@@ -13,10 +13,12 @@ from dataproc.execution.batch_processor import BatchProcessor
 
 @pytest.fixture
 def sample_dataframe():
-    return pd.DataFrame({
-        "id": range(1, 8),
-        "value": [10, 20, 30, 40, 50, 60, 70],
-    })
+    return pd.DataFrame(
+        {
+            "id": range(1, 8),
+            "value": [10, 20, 30, 40, 50, 60, 70],
+        }
+    )
 
 
 def test_batch_processor_uses_explicit_batch_size(sample_dataframe):

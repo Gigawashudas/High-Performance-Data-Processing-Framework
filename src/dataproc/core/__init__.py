@@ -1,8 +1,8 @@
 """Core components of the dataproc framework."""
 
 from .config import FrameworkConfig
-from .schema import ColumnSchema, DataSchema
 from .dataset import Dataset
+from .schema import ColumnSchema, DataSchema
 
 __all__ = [
     "FrameworkConfig",

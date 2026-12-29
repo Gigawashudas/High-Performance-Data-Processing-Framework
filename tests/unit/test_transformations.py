@@ -12,11 +12,13 @@ from dataproc.transformations.sorting import sort_dataframe
 
 @pytest.fixture
 def sample_dataframe():
-    return pd.DataFrame({
-        "name": ["Alice", "Bob", "Charlie"],
-        "age": [25, 30, 35],
-        "score": [85.5, 90.0, 78.5],
-    })
+    return pd.DataFrame(
+        {
+            "name": ["Alice", "Bob", "Charlie"],
+            "age": [25, 30, 35],
+            "score": [85.5, 90.0, 78.5],
+        }
+    )
 
 
 def test_filter_dataframe_returns_matching_rows(sample_dataframe):
@@ -107,10 +109,12 @@ def test_sort_dataframe_descending(sample_dataframe):
 
 
 def test_sort_dataframe_supports_multiple_sorting_directions(sample_dataframe):
-    dataframe = pd.DataFrame({
-        "group": ["A", "A", "B", "B"],
-        "score": [80, 90, 70, 60],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "group": ["A", "A", "B", "B"],
+            "score": [80, 90, 70, 60],
+        }
+    )
 
     result = sort_dataframe(
         dataframe,

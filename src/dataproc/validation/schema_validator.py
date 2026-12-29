@@ -20,9 +20,7 @@ def validate_schema(
     ]
 
     if missing_columns:
-        raise DataValidationError(
-            f"Missing required columns: {missing_columns}"
-        )
+        raise DataValidationError(f"Missing required columns: {missing_columns}")
 
     invalid_types = {
         column.name: {
@@ -35,9 +33,7 @@ def validate_schema(
     }
 
     if invalid_types:
-        raise DataValidationError(
-            f"Column data type mismatch: {invalid_types}"
-        )
+        raise DataValidationError(f"Column data type mismatch: {invalid_types}")
 
     invalid_nulls = {
         column.name: int(dataframe[column.name].isna().sum())
@@ -52,29 +48,20 @@ def validate_schema(
             f"Null values found in non-nullable columns: {invalid_nulls}"
         )
 
-    expected_columns = {
-        column.name for column in schema.columns
-    }
+    expected_columns = {column.name for column in schema.columns}
 
     extra_columns = [
-        column
-        for column in dataframe.columns
-        if column not in expected_columns
+        column for column in dataframe.columns if column not in expected_columns
     ]
 
     if extra_columns and not schema.allow_extra_columns:
-        raise DataValidationError(
-            f"Unexpected columns found: {extra_columns}"
-        )
+        raise DataValidationError(f"Unexpected columns found: {extra_columns}")
 
     constrained_columns = [
         column
         for column in schema.columns
         if column.name in dataframe.columns
-        and (
-            column.min_value is not None
-            or column.max_value is not None
-        )
+        and (column.min_value is not None or column.max_value is not None)
     ]
 
     non_numeric_columns = [
@@ -85,8 +72,7 @@ def validate_schema(
 
     if non_numeric_columns:
         raise DataValidationError(
-            f"Numeric constraints require numeric columns: "
-            f"{non_numeric_columns}"
+            f"Numeric constraints require numeric columns: {non_numeric_columns}"
         )
 
     below_minimum = {
@@ -110,11 +96,7 @@ def validate_schema(
     }
 
     if below_minimum:
-        raise DataValidationError(
-            f"Values below minimum constraints: {below_minimum}"
-        )
+        raise DataValidationError(f"Values below minimum constraints: {below_minimum}")
 
     if above_maximum:
-        raise DataValidationError(
-            f"Values above maximum constraints: {above_maximum}"
-        )
+        raise DataValidationError(f"Values above maximum constraints: {above_maximum}")

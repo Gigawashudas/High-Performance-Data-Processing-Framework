@@ -12,11 +12,13 @@ from dataproc import Dataset
 def main() -> None:
     """Generate sample files and load them with Dataset."""
 
-    dataframe = pd.DataFrame({
-        "name": ["Alice", "Bob", "Charlie"],
-        "age": [25, 30, 35],
-        "score": [85.5, 90.0, 78.5],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "name": ["Alice", "Bob", "Charlie"],
+            "age": [25, 30, 35],
+            "score": [85.5, 90.0, 78.5],
+        }
+    )
 
     with TemporaryDirectory() as temporary_directory:
         directory = Path(temporary_directory)

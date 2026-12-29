@@ -54,7 +54,7 @@ def test_read_csv_rejects_missing_file(tmp_path):
 
 def test_read_json_with_single_dictionary(tmp_path):
     path = tmp_path / "data.json"
-    path.write_text("{\"name\": \"Alice\", \"age\": 25}", encoding="utf-8")
+    path.write_text('{"name": "Alice", "age": 25}', encoding="utf-8")
 
     dataframe = read_json(path)
 
@@ -66,7 +66,7 @@ def test_read_json_with_single_dictionary(tmp_path):
 def test_read_json_with_list_of_dictionaries(tmp_path):
     path = tmp_path / "data.json"
     path.write_text(
-        "[{\"name\": \"Alice\", \"age\": 25}, {\"name\": \"Bob\", \"age\": 30}]",
+        '[{"name": "Alice", "age": 25}, {"name": "Bob", "age": 30}]',
         encoding="utf-8",
     )
 
@@ -76,7 +76,7 @@ def test_read_json_with_list_of_dictionaries(tmp_path):
     assert dataframe["name"].tolist() == ["Alice", "Bob"]
 
 
-@pytest.mark.parametrize("content", ["42", "\"invalid\"", "null", "true"])
+@pytest.mark.parametrize("content", ["42", '"invalid"', "null", "true"])
 def test_read_json_rejects_unsupported_structure(tmp_path, content):
     path = tmp_path / "data.json"
     path.write_text(content, encoding="utf-8")
@@ -87,7 +87,7 @@ def test_read_json_rejects_unsupported_structure(tmp_path, content):
 
 def test_read_json_rejects_list_with_non_dictionary_items(tmp_path):
     path = tmp_path / "data.json"
-    path.write_text("[{\"name\": \"Alice\"}, 42]", encoding="utf-8")
+    path.write_text('[{"name": "Alice"}, 42]', encoding="utf-8")
 
     with pytest.raises(DataLoadingError, match="only dictionaries"):
         read_json(path)
@@ -108,10 +108,12 @@ def test_read_json_rejects_missing_file(tmp_path):
 
 def test_read_parquet_round_trip(tmp_path):
     path = tmp_path / "data.parquet"
-    original = pd.DataFrame({
-        "name": ["Alice", "Bob"],
-        "age": [25, 30],
-    })
+    original = pd.DataFrame(
+        {
+            "name": ["Alice", "Bob"],
+            "age": [25, 30],
+        }
+    )
     original.to_parquet(path, engine="pyarrow", index=False)
 
     result = read_parquet(path)

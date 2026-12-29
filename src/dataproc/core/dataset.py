@@ -27,9 +27,7 @@ class Dataset:
         """Initialize a Dataset with an independent DataFrame copy."""
 
         if not isinstance(dataframe, pd.DataFrame):
-            raise DataValidationError(
-                "Input must be a Pandas DataFrame."
-            )
+            raise DataValidationError("Input must be a Pandas DataFrame.")
 
         self._dataframe = dataframe.copy()
 
@@ -41,9 +39,7 @@ class Dataset:
         """Create a Dataset from a newly owned internal DataFrame."""
 
         if not isinstance(dataframe, pd.DataFrame):
-            raise DataValidationError(
-                "Input must be a Pandas DataFrame."
-            )
+            raise DataValidationError("Input must be a Pandas DataFrame.")
 
         dataset = cls.__new__(cls)
         dataset._dataframe = dataframe
@@ -193,9 +189,7 @@ class Dataset:
         cls,
         path: str | Path,
         file_format: str,
-        processors: list[
-            Callable[[pd.DataFrame], pd.DataFrame]
-        ] | None = None,
+        processors: list[Callable[[pd.DataFrame], pd.DataFrame]] | None = None,
         chunk_size: int | None = None,
         delimiter: str = ",",
         has_header: bool = True,

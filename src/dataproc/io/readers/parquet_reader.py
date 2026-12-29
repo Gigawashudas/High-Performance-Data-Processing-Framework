@@ -43,6 +43,4 @@ def read_parquet(path: str | Path) -> pd.DataFrame:
         if isinstance(exc, DataLoadingError):
             raise
 
-        raise DataLoadingError(
-            f"Unable to load Parquet file: {exc}"
-        ) from exc
+        raise DataLoadingError(f"Unable to load Parquet file: {exc}") from exc

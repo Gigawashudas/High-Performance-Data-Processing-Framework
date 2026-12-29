@@ -20,9 +20,7 @@ def dataproc_logger():
     previous_level = logger.level
     previous_propagate = logger.propagate
     previous_handlers = logger.handlers[:]
-    previous_formatters = {
-        handler: handler.formatter for handler in previous_handlers
-    }
+    previous_formatters = {handler: handler.formatter for handler in previous_handlers}
 
     yield logger
 
@@ -47,6 +45,7 @@ def test_json_formatter_outputs_structured_log():
         msg="Dataset loaded",
         args=(),
         exc_info=None,
+        func="test_json_formatter_outputs_structured_log",
     )
 
     result = json.loads(JSONFormatter().format(record))
@@ -55,7 +54,7 @@ def test_json_formatter_outputs_structured_log():
     assert result["logger"] == "dataproc.test"
     assert result["message"] == "Dataset loaded"
     assert result["module"] == "test_logging"
-    assert result["function"] == "<module>"
+    assert result["function"] == "test_json_formatter_outputs_structured_log"
     assert result["line"] == 10
     assert "timestamp" in result
 
@@ -99,6 +98,7 @@ def test_json_formatter_includes_exception_details():
         raise ValueError("Sample failure")
     except ValueError:
         import sys
+
         exc_info = sys.exc_info()
 
     record = logging.LogRecord(
@@ -156,9 +156,7 @@ def test_configure_logging_rejects_invalid_config(dataproc_logger):
 
 
 def test_configure_logging_updates_existing_handler_formatter(dataproc_logger):
-    logger = configure_logging(
-        FrameworkConfig(log_format="text")
-    )
+    logger = configure_logging(FrameworkConfig(log_format="text"))
     handler = logger.handlers[0]
 
     configure_logging(FrameworkConfig(log_format="json"))

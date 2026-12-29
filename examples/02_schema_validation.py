@@ -13,15 +13,17 @@ from dataproc import (
 def main() -> None:
     """Validate a dataset against a defined schema."""
 
-    dataframe = pd.DataFrame({
-        "name": ["Alice", "Bob", "Charlie"],
-        "age": [25, 30, 35],
-        "score": [85.5, 90.0, 78.5],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "name": ["Alice", "Bob", "Charlie"],
+            "age": [25, 30, 35],
+            "score": [85.5, 90.0, 78.5],
+        }
+    )
 
     schema = DataSchema(
         columns=[
-            ColumnSchema(name="name", dtype="object", nullable=False),
+            ColumnSchema(name="name", dtype="str", nullable=False),
             ColumnSchema(
                 name="age",
                 dtype="int64",

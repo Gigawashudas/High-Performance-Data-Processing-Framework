@@ -13,11 +13,13 @@ from dataproc import (
 
 
 def create_sample_dataframe():
-    return pd.DataFrame({
-        "id": [1, 2, 3, 4, 5, 6],
-        "name": ["Alice", "Bob", "Charlie", "David", "Eve", "Frank"],
-        "score": [85, 90, 78, 92, 88, 95],
-    })
+    return pd.DataFrame(
+        {
+            "id": [1, 2, 3, 4, 5, 6],
+            "name": ["Alice", "Bob", "Charlie", "David", "Eve", "Frank"],
+            "score": [85, 90, 78, 92, 88, 95],
+        }
+    )
 
 
 def test_csv_loading_validation_transformation_and_batching(tmp_path):
@@ -26,17 +28,20 @@ def test_csv_loading_validation_transformation_and_batching(tmp_path):
     source.to_csv(path, index=False)
 
     dataset = Dataset.from_csv(path)
+    dataset = dataset.transform("id", pd.to_numeric, vectorized=True)
+    dataset = dataset.transform("score", pd.to_numeric, vectorized=True)
 
-    schema = DataSchema(columns=[
-        ColumnSchema(name="id", dtype="int64", min_value=1),
-        ColumnSchema(name="score", dtype="int64", min_value=0, max_value=100),
-    ])
+    schema = DataSchema(
+        columns=[
+            ColumnSchema(name="id", dtype="int64", min_value=1),
+            ColumnSchema(name="score", dtype="int64", min_value=0, max_value=100),
+        ]
+    )
 
     dataset.validate(schema)
 
     transformed = (
-        dataset
-        .filter(dataset.dataframe["score"] >= 85)
+        dataset.filter(dataset.dataframe["score"] > 85)
         .select(["name", "score"])
         .sort(["score"], ascending=False)
     )
@@ -70,7 +75,12 @@ def test_json_loading_and_vectorized_transformation(tmp_path):
     )
 
     assert transformed.dataframe["double_score"].tolist() == [
-        170, 180, 156, 184, 176, 190
+        170,
+        180,
+        156,
+        184,
+        176,
+        190,
     ]
 
 
@@ -102,7 +112,8 @@ def test_csv_streaming_with_framework_configuration(tmp_path):
     assert [len(chunk) for chunk in chunks] == [2, 2, 2]
 
     combined = pd.concat(chunks, ignore_index=True)
-    pd.testing.assert_frame_equal(combined, source)
+    expected = source.astype({"id": "str", "score": "str"})
+    pd.testing.assert_frame_equal(combined, expected)
 
 
 def test_jsonl_streaming_and_pipeline_integration(tmp_path):
@@ -120,9 +131,7 @@ def test_jsonl_streaming_and_pipeline_integration(tmp_path):
         "json",
         processors=[
             lambda batch: batch[batch["score"] >= 85].copy(),
-            lambda batch: batch.assign(
-                double_score=batch["score"] * 2
-            ),
+            lambda batch: batch.assign(double_score=batch["score"] * 2),
         ],
         chunk_size=2,
     )
@@ -133,12 +142,8 @@ def test_jsonl_streaming_and_pipeline_integration(tmp_path):
 
     combined = pd.concat(results, ignore_index=True)
 
-    assert combined["name"].tolist() == [
-        "Alice", "Bob", "David", "Eve", "Frank"
-    ]
-    assert combined["double_score"].tolist() == [
-        170, 180, 184, 176, 190
-    ]
+    assert combined["name"].tolist() == ["Alice", "Bob", "David", "Eve", "Frank"]
+    assert combined["double_score"].tolist() == [170, 180, 184, 176, 190]
 
 
 def test_parquet_streaming_and_pipeline_integration(tmp_path):

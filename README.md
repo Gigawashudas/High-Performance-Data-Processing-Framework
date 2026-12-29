@@ -109,9 +109,7 @@ from dataproc import Dataset
 
 dataset = Dataset.from_csv("data.csv")
 
-filtered = dataset.filter(
-    dataset.dataframe["age"] >= 18
-)
+filtered = dataset.filter(dataset.dataframe["age"] >= 18)
 
 selected = filtered.select(["name", "age"])
 
@@ -280,9 +278,7 @@ for processed_batch in pipeline:
 Additional processing steps can be registered with `add_step()`:
 
 ```python
-pipeline.add_step(
-    lambda dataframe: dataframe.reset_index(drop=True)
-)
+pipeline.add_step(lambda dataframe: dataframe.reset_index(drop=True))
 ```
 
 Calling `run()` returns an iterator of processed DataFrame batches.

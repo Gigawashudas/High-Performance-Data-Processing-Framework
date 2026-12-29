@@ -13,38 +13,21 @@ def sort_dataframe(
     """Sort dataset rows using one or more columns."""
 
     if not isinstance(dataframe, pd.DataFrame):
-        raise DataValidationError(
-            "Input must be a Pandas DataFrame."
-        )
+        raise DataValidationError("Input must be a Pandas DataFrame.")
 
     if not isinstance(columns, list) or not columns:
-        raise DataValidationError(
-            "Columns must be provided as a non-empty list."
-        )
+        raise DataValidationError("Columns must be provided as a non-empty list.")
 
-    if not all(
-        isinstance(column, str) and column.strip()
-        for column in columns
-    ):
-        raise DataValidationError(
-            "Every column name must be a non-empty string."
-        )
+    if not all(isinstance(column, str) and column.strip() for column in columns):
+        raise DataValidationError("Every column name must be a non-empty string.")
 
     if len(columns) != len(set(columns)):
-        raise DataValidationError(
-            "Duplicate column names are not allowed."
-        )
+        raise DataValidationError("Duplicate column names are not allowed.")
 
-    missing_columns = [
-        column
-        for column in columns
-        if column not in dataframe.columns
-    ]
+    missing_columns = [column for column in columns if column not in dataframe.columns]
 
     if missing_columns:
-        raise DataValidationError(
-            f"Columns not found in dataset: {missing_columns}"
-        )
+        raise DataValidationError(f"Columns not found in dataset: {missing_columns}")
 
     if isinstance(ascending, bool):
         pass
@@ -56,14 +39,10 @@ def sort_dataframe(
             )
 
         if not all(isinstance(order, bool) for order in ascending):
-            raise DataValidationError(
-                "Every sorting direction must be a boolean."
-            )
+            raise DataValidationError("Every sorting direction must be a boolean.")
 
     else:
-        raise DataValidationError(
-            "Ascending must be a boolean or a list of booleans."
-        )
+        raise DataValidationError("Ascending must be a boolean or a list of booleans.")
 
     return dataframe.sort_values(
         by=columns,

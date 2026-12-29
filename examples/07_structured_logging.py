@@ -24,10 +24,12 @@ def main() -> None:
         extra={"context": {"workflow": "batch_processing"}},
     )
 
-    dataframe = pd.DataFrame({
-        "id": [1, 2, 3, 4],
-        "value": [100, 200, 300, 400],
-    })
+    dataframe = pd.DataFrame(
+        {
+            "id": [1, 2, 3, 4],
+            "value": [100, 200, 300, 400],
+        }
+    )
 
     dataset = Dataset(dataframe)
 
