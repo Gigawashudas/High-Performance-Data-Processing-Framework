@@ -6,7 +6,11 @@ Each example generates its own sample data. No external datasets or downloads ar
 
 ## Prerequisites
 
-Install the project and its dependencies in your Python environment.
+Use Python 3.12 or later.
+
+From the project root, install the framework and its dependencies:
+
+    python -m pip install -e .
 
 Run all examples from the project root directory.
 
@@ -18,15 +22,15 @@ Use the following command format:
 
 ## Available Examples
 
-| Example | Description |
-|---|---|
-| `01_basic_data_loading.py` | Load CSV, JSON, and Parquet datasets using the unified Dataset API. |
-| `02_schema_validation.py` | Define schemas and validate dataset structure, data types, and constraints. |
+| Example                      | Description                                                                 |
+| ---------------------------- | --------------------------------------------------------------------------- |
+| `01_basic_data_loading.py`   | Load CSV, JSON, and Parquet datasets using the unified Dataset API.         |
+| `02_schema_validation.py`    | Define schemas and validate dataset structure, data types, and constraints. |
 | `03_data_transformations.py` | Apply filtering, column selection, sorting, and vectorized transformations. |
-| `04_batch_processing.py` | Process datasets incrementally using configurable batches. |
-| `05_streaming_processing.py` | Read CSV files incrementally using memory-efficient streaming. |
-| `06_streaming_pipeline.py` | Combine streaming with sequential data transformation steps. |
-| `07_structured_logging.py` | Configure JSON structured logging and observe processing events. |
+| `04_batch_processing.py`     | Process datasets incrementally using configurable batches.                  |
+| `05_streaming_processing.py` | Read CSV files incrementally using memory-efficient streaming.              |
+| `06_streaming_pipeline.py`   | Combine streaming with sequential data transformation steps.                |
+| `07_structured_logging.py`   | Configure JSON structured logging and observe processing events.            |
 
 ## Execution Commands
 

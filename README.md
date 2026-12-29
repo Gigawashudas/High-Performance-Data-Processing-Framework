@@ -1,6 +1,18 @@
 # High-Performance Data Processing Framework
 
-A modular Python framework for loading, validating, transforming, and processing datasets efficiently. The framework provides a unified Dataset API, configurable batch processing, memory-efficient file streaming, and reusable streaming pipelines.
+A modular Python framework for loading, validating, transforming, and processing datasets efficiently.
+
+The framework provides a unified Dataset API, configurable batch processing, memory-efficient file streaming, and reusable streaming pipelines.
+
+## Start Here
+
+New to the framework? Begin with the [User Guide](docs/USER_GUIDE.md) for installation instructions, quick-start examples, and practical guidance.
+
+For detailed technical information, explore:
+
+- [API Reference](docs/API_REFERENCE.md)
+- [Architecture Documentation](docs/ARCHITECTURE.md)
+- [Documentation Index](docs/README.md)
 
 ## Features
 
@@ -11,6 +23,8 @@ A modular Python framework for loading, validating, transforming, and processing
 - **Memory-Efficient Streaming:** Process CSV, JSON Lines, and Parquet files incrementally.
 - **Streaming Pipelines:** Apply multiple processing functions sequentially to streamed batches.
 - **Unified Dataset API:** Access common dataset operations through one interface.
+- **Structured Logging:** Configure JSON or text logging.
+- **Centralized Configuration:** Manage batch, streaming, and logging settings through an immutable configuration object.
 
 ## Requirements
 
@@ -61,6 +75,24 @@ from dataproc import (
 )
 ```
 
+Framework configuration and logging utilities are available from their respective modules:
+
+```python
+from dataproc.core.config import FrameworkConfig
+from dataproc.utils.logging import configure_logging, get_logger
+```
+
+Framework exceptions are available from:
+
+```python
+from dataproc.exceptions import (
+    DataConfigurationError,
+    DataLoadingError,
+    DataProcError,
+    DataValidationError,
+)
+```
+
 The package version is available through:
 
 ```python
@@ -90,6 +122,8 @@ dataset = Dataset.from_csv(
     has_header=True,
 )
 ```
+
+For CSV files without headers, the reader generates column names such as `column_1` and `column_2`.
 
 Access the underlying data through the DataFrame property:
 
@@ -148,10 +182,12 @@ schema = DataSchema(
     ]
 )
 
-dataset.validate(schema)
+validated_dataset = dataset.validate(schema)
 ```
 
-The schema definitions should match the actual column names and data types of the dataset.
+Schema definitions support required columns, data types, nullability, and optional numeric constraints.
+
+The schema definitions should match the actual column names and data types of the dataset. Validation checks existing data; it does not automatically convert columns to the expected types.
 
 ## Batch Processing
 
@@ -166,10 +202,12 @@ for batch in dataset.iter_batches(batch_size=1000):
     print(batch)
 ```
 
-The standalone BatchProcessor is also available:
+The standalone `BatchProcessor` is also available:
 
 ```python
-from dataproc import BatchProcessor
+from dataproc import BatchProcessor, Dataset
+
+dataset = Dataset.from_csv("data.csv")
 
 processor = BatchProcessor(
     dataframe=dataset.dataframe,
@@ -180,11 +218,11 @@ for batch in processor:
     print(batch)
 ```
 
-Each batch is yielded independently instead of returning all batches as one collection.
+Each batch is yielded independently as a DataFrame copy. The original DataFrame remains in memory, so batch processing does not eliminate the memory required to hold the complete input dataset.
 
 ## Memory-Efficient Streaming
 
-StreamingProcessor reads supported files incrementally and yields DataFrame chunks.
+`StreamingProcessor` reads supported files incrementally and yields DataFrame chunks.
 
 ### CSV Streaming
 
@@ -254,9 +292,11 @@ for chunk in Dataset.stream(
     print(chunk)
 ```
 
+Streaming can reduce memory requirements because the entire input file does not need to be loaded into one DataFrame. Actual memory usage depends on chunk size and how the application processes and retains chunks.
+
 ## Streaming Pipelines
 
-StreamingPipeline applies processing functions to each incoming DataFrame batch sequentially.
+`StreamingPipeline` applies processing functions to each incoming DataFrame batch sequentially.
 
 ```python
 from dataproc import Dataset
@@ -281,36 +321,116 @@ Additional processing steps can be registered with `add_step()`:
 pipeline.add_step(lambda dataframe: dataframe.reset_index(drop=True))
 ```
 
-Calling `run()` returns an iterator of processed DataFrame batches.
+Calling `run()` returns an iterator of processed DataFrame batches. Direct iteration is also supported.
+
+Each processing function must accept and return a Pandas DataFrame. Invalid input batches or processor outputs raise `DataValidationError`.
+
+## Configuration
+
+The `FrameworkConfig` class provides immutable framework-wide settings.
+
+```python
+from dataproc.core.config import FrameworkConfig
+
+config = FrameworkConfig(
+    batch_size=2000,
+    chunk_size=5000,
+    log_level="INFO",
+    log_format="json",
+)
+```
+
+Available settings:
+
+| Setting      | Default  | Description                              |
+| ------------ | -------- | ---------------------------------------- |
+| `batch_size` | `1000`   | Default batch processing size            |
+| `chunk_size` | `1000`   | Default streaming chunk size             |
+| `log_level`  | `"INFO"` | Logging severity level                   |
+| `log_format` | `"json"` | Logging output format (`json` or `text`) |
+
+Configuration values are validated during initialization. Invalid settings raise `DataConfigurationError`.
+
+The configuration object is frozen and cannot be modified after initialization.
+
+## Structured Logging
+
+The logging module provides:
+
+- `JSONFormatter`: Formats log records as structured JSON.
+- `get_logger()`: Returns a logger within the framework logger hierarchy.
+- `configure_logging()`: Configures logging using framework settings.
+
+Example:
+
+```python
+from dataproc.core.config import FrameworkConfig
+from dataproc.utils.logging import configure_logging
+
+config = FrameworkConfig(
+    log_level="INFO",
+    log_format="json",
+)
+
+logger = configure_logging(config)
+logger.info("Framework initialized")
+```
+
+JSON logs include timestamps, severity levels, logger names, messages, source locations, optional context, and exception details.
+
+Human-readable text logging is also supported by setting `log_format="text"`.
 
 ## Error Handling
 
-The framework defines custom exceptions:
+The framework defines a centralized exception hierarchy:
 
-- `DataLoadingError`: Raised when a supported dataset cannot be loaded or streamed.
-- `DataValidationError`: Raised when input data or processing configuration is invalid.
+| Exception                | Description                                     |
+| ------------------------ | ----------------------------------------------- |
+| `DataProcError`          | Base exception for framework errors             |
+| `DataLoadingError`       | Raised when dataset loading or reading fails    |
+| `DataValidationError`    | Raised when data or processing validation fails |
+| `DataConfigurationError` | Raised when framework configuration is invalid  |
 
-These exceptions can be imported from the package's exceptions module:
+`DataConfigurationError` also inherits from Python's built-in `ValueError`.
+
+Import exceptions using:
 
 ```python
 from dataproc.exceptions import (
+    DataConfigurationError,
     DataLoadingError,
+    DataProcError,
     DataValidationError,
 )
 ```
 
+Applications can catch specific exceptions or use `DataProcError` to handle framework errors more generally.
+
 ## Project Structure
+
+The project follows a `src`-based Python package structure.
 
 ```text
 High-Performance-Data-Processing-Framework/
+├── benchmarks/
+│   └── benchmark_processing.py
+├── docs/
+│   ├── README.md
+│   ├── USER_GUIDE.md
+│   ├── API_REFERENCE.md
+│   └── ARCHITECTURE.md
+├── examples/
 ├── src/
 │   └── dataproc/
 │       ├── __init__.py
 │       ├── core/
+│       │   ├── __init__.py
 │       │   ├── config.py
 │       │   ├── dataset.py
 │       │   └── schema.py
+│       ├── exceptions.py
 │       ├── execution/
+│       │   ├── __init__.py
 │       │   ├── batch_processor.py
 │       │   └── streaming_processor.py
 │       ├── io/
@@ -318,208 +438,125 @@ High-Performance-Data-Processing-Framework/
 │       │   └── writers/
 │       ├── monitoring/
 │       ├── pipeline/
+│       │   ├── __init__.py
 │       │   └── streaming_pipeline.py
 │       ├── transformations/
+│       │   ├── __init__.py
+│       │   ├── column_selection.py
+│       │   ├── column_transformation.py
+│       │   ├── filtering.py
+│       │   └── sorting.py
 │       ├── utils/
-│       ├── validation/
-│       └── exceptions.py
-├── docs/
-│   └── README.md
-├── examples/
-├── benchmarks/
+│       │   ├── __init__.py
+│       │   └── logging.py
+│       └── validation/
+│           ├── __init__.py
+│           └── schema_validator.py
+├── tests/
+├── .github/
+│   └── workflows/
+├── CHANGELOG.md
 ├── pyproject.toml
 └── README.md
 ```
+
+The `io/writers/` and `monitoring/` directories are reserved for potential future functionality.
 
 ## Development
 
 The project uses a `src`-based Python package structure and setuptools as its build backend.
 
-Development dependencies can be installed with:
+Install development dependencies:
 
 ```bash
 pip install -e ".[dev]"
 ```
 
-Detailed technical documentation is available in [docs/README.md](docs/README.md).
-
-## Current Implementation Scope
-
-The current implementation covers dataset loading, schema validation, transformations, batch processing, memory-efficient streaming, and streaming pipeline integration.
-
-File writer implementations and performance monitoring are not documented as completed features.
-
-## Performance Benchmarking
-
-The benchmark suite evaluates CSV loading, streaming, batch processing, filtering, sorting, and column transformations.
-
-### Benchmark Environment
-
-- Python: 3.13.18
-- Pandas: 3.1.2
-- Dataset size: 1,000,000 rows
-- Chunk size: 10,000 rows
-
-### Running the Benchmark
-
-    source .venv/bin/activate
-    PYTHONPATH=src python benchmarks/benchmark_processing.py --rows 1000000 --chunk-size 10000
-
-### Implemented Optimizations
-
-- **Vectorized transformations:** Processes an entire Pandas Series instead of applying a Python callable individually to every value.
-- **Reduced DataFrame copying:** Uses an internal owned-DataFrame constructor to avoid redundant copies during Dataset operations while preserving defensive copying in the public constructor.
-
-### Vectorized Transformation Example
-
-    vectorized = dataset.transform(
-        "age",
-        lambda values: values * 2,
-        new_column="doubled_age",
-        vectorized=True,
-    )
-
-Scalar mode applies the callable to individual values. Vectorized mode passes the complete Series to the callable and requires a Pandas Series with the original index.
-
-### Final Benchmark Results
-
-| Operation | Rows | Time (s) | Rows/sec | Peak Traced Memory (MB) |
-|---|---:|---:|---:|---:|
-| Full CSV Load | 1,000,000 | 5.6488 | 177,028.22 | 382.65 |
-| CSV Streaming | 1,000,000 | 4.1183 | 242,819.67 | 4.62 |
-| Batch Processing | 1,000,000 | 0.0071 | 140,715,413.95 | 15.62 |
-| Filtering | 500,000 | 0.0078 | 63,906,265.41 | 35.30 |
-| Sorting | 1,000,000 | 0.0414 | 24,158,698.13 | 54.37 |
-| Scalar Transformation | 1,000,000 | 1.8099 | 552,509.76 | 145.70 |
-| Vectorized Transformation | 1,000,000 | 0.0030 | 338,762,911.72 | 38.16 |
-
-### Performance Highlights
-
-- Vectorized transformation achieved approximately 613 times the throughput of scalar transformation in this benchmark.
-- Vectorized transformation used approximately 54.5% less peak traced memory than the benchmark before the Dataset copy optimization.
-- Filtering execution time decreased by approximately 52.4% after the Dataset copy optimization.
-- Batch processing execution time decreased by approximately 38.3%.
-- CSV streaming used 4.62 MB of peak traced memory compared with 382.65 MB for full CSV loading.
-
-### Measurement Limitations
-
-Peak memory is measured using Python tracemalloc. It may not capture all memory allocated internally by NumPy, Pandas, or PyArrow.
-
-Benchmark results may vary depending on hardware and system load. These measurements represent the specified benchmark environment and are not universal performance guarantees.
-
-## Structured Logging, Exception Handling and Configuration Validation
-
-### Framework Configuration
-
-The `FrameworkConfig` class provides immutable framework-wide settings:
-
-- `batch_size`: Default batch processing size.
-- `chunk_size`: Default streaming chunk size.
-- `log_level`: Logging level (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`).
-- `log_format`: Logging output format (`json` or `text`).
-
-Configuration values are validated during initialization. Invalid settings raise `DataConfigurationError`.
-
-Example:
-
-    from dataproc import FrameworkConfig
-
-    config = FrameworkConfig(
-        batch_size=2000,
-        chunk_size=5000,
-        log_level="INFO",
-        log_format="json",
-    )
-
-### Exception Handling
-
-The framework provides a centralized exception hierarchy:
-
-- `DataProcError`: Base exception for framework errors.
-- `DataLoadingError`: Raised when dataset loading fails.
-- `DataValidationError`: Raised when data validation fails.
-- `DataConfigurationError`: Raised when configuration values are invalid.
-
-`DataConfigurationError` also inherits from Python `ValueError` for compatibility.
-
-### Structured Logging
-
-The logging module provides:
-
-- `JSONFormatter`: Formats log records as structured JSON.
-- `get_logger()`: Creates loggers within the framework logger hierarchy.
-- `configure_logging()`: Configures logging using framework settings.
-
-JSON logs include timestamps, severity levels, logger names, messages, source locations, optional context, and exception details. Human-readable text logging is also supported.
-
-Example:
-
-    from dataproc import FrameworkConfig, configure_logging
-
-    config = FrameworkConfig(
-        log_level="INFO",
-        log_format="json",
-    )
-
-    logger = configure_logging(config)
-    logger.info("Framework initialized")
-
-### Logging Integration
-
-Logging is integrated into the main processing components:
-
-- CSV, JSON, and Parquet readers.
-- Batch processing.
-- Streaming processing.
-- Streaming pipelines.
-
-The components record processing activity, successful operations, failures, and relevant execution context.
-
-### Configuration Integration
-
-Framework configuration can be supplied to:
-
-- `BatchProcessor`
-- `StreamingProcessor`
-- `Dataset.iter_batches()`
-- `Dataset.stream()`
-- `Dataset.stream_pipeline()`
-
-Explicit batch or chunk size arguments take precedence over configuration defaults.
-
-### Reliability Improvements
-
-These improvements provide consistent error reporting, centralized configuration validation, structured diagnostic information, and better visibility into data processing operations.
-
-## Automated Testing and Code Quality
-
-The project includes automated unit, integration, and performance-related tests.
-
-### Test Organization
-
-- `tests/unit/`: Tests individual framework components, including readers, schemas, transformations, configuration, logging, batch processing, and streaming.
-- `tests/integration/`: Tests complete data processing workflows across framework components.
-- `tests/performance/`: Tests benchmark functionality and performance measurement utilities.
-
-### Running Tests
+### Automated Testing
 
 Run the complete test suite:
 
-    python -m pytest
+```bash
+python -m pytest
+```
 
-### Code Quality Checks
+### Code Quality
 
 Run Ruff to check code quality and common Python issues:
 
-    python -m ruff check .
+```bash
+python -m ruff check .
+```
 
-### Continuous Integration
+These commands are provided as development instructions; they are not executed as part of the documentation update.
 
-GitHub Actions automatically runs the test suite and Ruff checks when changes are pushed to the `main` branch or a pull request targets `main`.
+## Performance Benchmarking
 
-Workflow configuration:
+The benchmark suite evaluates:
 
-    .github/workflows/quality.yml
+- Full CSV loading.
+- Incremental CSV streaming.
+- In-memory batch processing.
+- Filtering.
+- Sorting.
+- Scalar column transformation.
+- Vectorized column transformation.
+
+### Running the Benchmark
+
+Activate the project virtual environment:
+
+```bash
+source .venv/bin/activate
+```
+
+Run the benchmark:
+
+```bash
+PYTHONPATH=src python benchmarks/benchmark_processing.py --rows 100000 --chunk-size 5000
+```
+
+To benchmark a larger dataset:
+
+```bash
+PYTHONPATH=src python benchmarks/benchmark_processing.py --rows 1000000 --chunk-size 10000
+```
+
+### Benchmark Measurements
+
+The benchmark reports:
+
+| Metric             | Description                                       |
+| ------------------ | ------------------------------------------------- |
+| Processed rows     | Number of rows processed by the operation         |
+| Execution time     | Elapsed time measured with `time.perf_counter()`  |
+| Throughput         | Processed rows per second                         |
+| Peak traced memory | Peak Python memory traced by `tracemalloc`, in MB |
+
+### Implemented Optimization
+
+The framework supports scalar and vectorized column transformations.
+
+Vectorized mode applies a function to an entire Pandas Series rather than invoking it separately for every value.
+
+Example:
+
+```python
+vectorized = dataset.transform(
+    "age",
+    lambda values: values * 2,
+    new_column="doubled_age",
+    vectorized=True,
+)
+```
+
+Scalar mode applies the callable to individual values. Vectorized mode passes the complete Series to the callable and requires a Pandas Series with the original index.
+
+### Measurement Limitations
+
+Peak memory is measured using Python `tracemalloc`. It may not capture all memory allocated internally by NumPy, Pandas, or PyArrow.
+
+Benchmark results vary depending on hardware, Python version, dependency versions, and system load. Measurements should be interpreted in the context of the benchmark environment and should not be treated as universal performance guarantees.
 
 ## Reproducible Examples
 
@@ -529,12 +566,27 @@ Each example generates its own sample data and can be executed independently.
 
 Run examples from the project root:
 
-    PYTHONPATH=src python examples/01_basic_data_loading.py
-    PYTHONPATH=src python examples/02_schema_validation.py
-    PYTHONPATH=src python examples/03_data_transformations.py
-    PYTHONPATH=src python examples/04_batch_processing.py
-    PYTHONPATH=src python examples/05_streaming_processing.py
-    PYTHONPATH=src python examples/06_streaming_pipeline.py
-    PYTHONPATH=src python examples/07_structured_logging.py
+```bash
+PYTHONPATH=src python examples/01_basic_data_loading.py
+PYTHONPATH=src python examples/02_schema_validation.py
+PYTHONPATH=src python examples/03_data_transformations.py
+PYTHONPATH=src python examples/04_batch_processing.py
+PYTHONPATH=src python examples/05_streaming_processing.py
+PYTHONPATH=src python examples/06_streaming_pipeline.py
+PYTHONPATH=src python examples/07_structured_logging.py
+```
 
 See [examples/README.md](examples/README.md) for descriptions and execution instructions.
+
+## Documentation
+
+The complete documentation is organized into the following guides:
+
+| Document                                | Description                                         |
+| --------------------------------------- | --------------------------------------------------- |
+| [Documentation Index](docs/README.md)   | Overview of all documentation                       |
+| [User Guide](docs/USER_GUIDE.md)        | Installation, setup, and practical usage            |
+| [API Reference](docs/API_REFERENCE.md)  | Public classes, methods, parameters, and exceptions |
+| [Architecture](docs/ARCHITECTURE.md)    | Internal design and component responsibilities      |
+| [Runnable Examples](examples/README.md) | Practical examples and execution instructions       |
+| [Changelog](CHANGELOG.md)               | Project changes and release history                 |
