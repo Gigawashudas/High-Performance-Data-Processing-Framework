@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from ..core.config import FrameworkConfig
 from ..core.schema import DataSchema
 from ..exceptions import DataValidationError
 from ..execution import BatchProcessor, StreamingProcessor
@@ -151,13 +152,15 @@ class Dataset:
 
     def iter_batches(
         self,
-        batch_size: int = 1000,
+        batch_size: int | None = None,
+        config: FrameworkConfig | None = None,
     ) -> Iterator[pd.DataFrame]:
         """Yield the in-memory dataset as configurable batches."""
 
         processor = BatchProcessor(
             self._dataframe,
             batch_size=batch_size,
+            config=config,
         )
 
         yield from processor.process_batches()
@@ -167,9 +170,10 @@ class Dataset:
         cls,
         path: str | Path,
         file_format: str,
-        chunk_size: int = 1000,
+        chunk_size: int | None = None,
         delimiter: str = ",",
         has_header: bool = True,
+        config: FrameworkConfig | None = None,
     ) -> Iterator[pd.DataFrame]:
         """Stream file data as incremental DataFrame batches."""
 
@@ -179,6 +183,7 @@ class Dataset:
             chunk_size=chunk_size,
             delimiter=delimiter,
             has_header=has_header,
+            config=config,
         )
 
         yield from processor.stream()
@@ -191,9 +196,10 @@ class Dataset:
         processors: list[
             Callable[[pd.DataFrame], pd.DataFrame]
         ] | None = None,
-        chunk_size: int = 1000,
+        chunk_size: int | None = None,
         delimiter: str = ",",
         has_header: bool = True,
+        config: FrameworkConfig | None = None,
     ) -> StreamingPipeline:
         """Create a processing pipeline for streamed file batches."""
 
@@ -203,6 +209,7 @@ class Dataset:
             chunk_size=chunk_size,
             delimiter=delimiter,
             has_header=has_header,
+            config=config,
         )
 
         return StreamingPipeline(

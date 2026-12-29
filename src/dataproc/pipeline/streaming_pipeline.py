@@ -5,6 +5,9 @@ from collections.abc import Callable, Iterable, Iterator
 import pandas as pd
 
 from ..exceptions import DataValidationError
+from ..utils.logging import get_logger
+
+logger = get_logger("pipeline.streaming_pipeline")
 
 
 class StreamingPipeline:
@@ -51,24 +54,65 @@ class StreamingPipeline:
     def run(self) -> Iterator[pd.DataFrame]:
         """Process and yield each streamed batch sequentially."""
 
-        for batch in self.source:
-            if not isinstance(batch, pd.DataFrame):
-                raise DataValidationError(
-                    "Each streamed batch must be a Pandas DataFrame."
-                )
+        logger.info(
+            "Streaming pipeline started",
+            extra={
+                "context": {
+                    "processor_count": len(self.processors),
+                }
+            },
+        )
 
-            processed_batch = batch
-
-            for processor in self.processors:
-                processed_batch = processor(processed_batch)
-
-                if not isinstance(processed_batch, pd.DataFrame):
+        try:
+            for batch_number, batch in enumerate(self.source, start=1):
+                if not isinstance(batch, pd.DataFrame):
                     raise DataValidationError(
-                        "Each processing function must return a "
-                        "Pandas DataFrame."
+                        "Each streamed batch must be a Pandas DataFrame."
                     )
 
-            yield processed_batch
+                processed_batch = batch
+
+                for step_number, processor in enumerate(
+                    self.processors,
+                    start=1,
+                ):
+                    try:
+                        processed_batch = processor(processed_batch)
+                    except Exception:
+                        logger.exception(
+                            "Pipeline processor failed",
+                            extra={
+                                "context": {
+                                    "batch_number": batch_number,
+                                    "step_number": step_number,
+                                }
+                            },
+                        )
+                        raise
+
+                    if not isinstance(processed_batch, pd.DataFrame):
+                        raise DataValidationError(
+                            "Each processing function must return a "
+                            "Pandas DataFrame."
+                        )
+
+                logger.debug(
+                    "Pipeline batch processed",
+                    extra={
+                        "context": {
+                            "batch_number": batch_number,
+                            "rows": len(processed_batch),
+                        }
+                    },
+                )
+
+                yield processed_batch
+
+        except Exception:
+            logger.error("Streaming pipeline failed")
+            raise
+
+        logger.info("Streaming pipeline completed")
 
     def __iter__(self) -> Iterator[pd.DataFrame]:
         """Allow direct iteration over pipeline results."""

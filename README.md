@@ -410,3 +410,87 @@ Scalar mode applies the callable to individual values. Vectorized mode passes th
 Peak memory is measured using Python tracemalloc. It may not capture all memory allocated internally by NumPy, Pandas, or PyArrow.
 
 Benchmark results may vary depending on hardware and system load. These measurements represent the specified benchmark environment and are not universal performance guarantees.
+
+## Structured Logging, Exception Handling and Configuration Validation
+
+### Framework Configuration
+
+The `FrameworkConfig` class provides immutable framework-wide settings:
+
+- `batch_size`: Default batch processing size.
+- `chunk_size`: Default streaming chunk size.
+- `log_level`: Logging level (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`).
+- `log_format`: Logging output format (`json` or `text`).
+
+Configuration values are validated during initialization. Invalid settings raise `DataConfigurationError`.
+
+Example:
+
+    from dataproc import FrameworkConfig
+
+    config = FrameworkConfig(
+        batch_size=2000,
+        chunk_size=5000,
+        log_level="INFO",
+        log_format="json",
+    )
+
+### Exception Handling
+
+The framework provides a centralized exception hierarchy:
+
+- `DataProcError`: Base exception for framework errors.
+- `DataLoadingError`: Raised when dataset loading fails.
+- `DataValidationError`: Raised when data validation fails.
+- `DataConfigurationError`: Raised when configuration values are invalid.
+
+`DataConfigurationError` also inherits from Python `ValueError` for compatibility.
+
+### Structured Logging
+
+The logging module provides:
+
+- `JSONFormatter`: Formats log records as structured JSON.
+- `get_logger()`: Creates loggers within the framework logger hierarchy.
+- `configure_logging()`: Configures logging using framework settings.
+
+JSON logs include timestamps, severity levels, logger names, messages, source locations, optional context, and exception details. Human-readable text logging is also supported.
+
+Example:
+
+    from dataproc import FrameworkConfig, configure_logging
+
+    config = FrameworkConfig(
+        log_level="INFO",
+        log_format="json",
+    )
+
+    logger = configure_logging(config)
+    logger.info("Framework initialized")
+
+### Logging Integration
+
+Logging is integrated into the main processing components:
+
+- CSV, JSON, and Parquet readers.
+- Batch processing.
+- Streaming processing.
+- Streaming pipelines.
+
+The components record processing activity, successful operations, failures, and relevant execution context.
+
+### Configuration Integration
+
+Framework configuration can be supplied to:
+
+- `BatchProcessor`
+- `StreamingProcessor`
+- `Dataset.iter_batches()`
+- `Dataset.stream()`
+- `Dataset.stream_pipeline()`
+
+Explicit batch or chunk size arguments take precedence over configuration defaults.
+
+### Reliability Improvements
+
+These improvements provide consistent error reporting, centralized configuration validation, structured diagnostic information, and better visibility into data processing operations.

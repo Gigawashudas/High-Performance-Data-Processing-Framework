@@ -8,7 +8,15 @@ from pathlib import Path
 
 import pandas as pd
 
-from ..exceptions import DataLoadingError, DataValidationError
+from ..core.config import FrameworkConfig
+from ..exceptions import (
+    DataConfigurationError,
+    DataLoadingError,
+    DataValidationError,
+)
+from ..utils.logging import get_logger
+
+logger = get_logger("execution.streaming_processor")
 
 
 class StreamingProcessor:
@@ -18,11 +26,22 @@ class StreamingProcessor:
         self,
         path: str | Path,
         file_format: str,
-        chunk_size: int = 1000,
+        chunk_size: int | None = None,
         delimiter: str = ",",
         has_header: bool = True,
+        config: FrameworkConfig | None = None,
     ) -> None:
         """Initialize the streaming processor."""
+
+        if config is not None and not isinstance(config, FrameworkConfig):
+            raise DataConfigurationError(
+                "config must be a FrameworkConfig instance."
+            )
+
+        settings = config or FrameworkConfig()
+        resolved_chunk_size = (
+            settings.chunk_size if chunk_size is None else chunk_size
+        )
 
         if not isinstance(path, (str, Path)) or not str(path).strip():
             raise DataValidationError(
@@ -35,9 +54,9 @@ class StreamingProcessor:
             )
 
         if (
-            isinstance(chunk_size, bool)
-            or not isinstance(chunk_size, int)
-            or chunk_size <= 0
+            isinstance(resolved_chunk_size, bool)
+            or not isinstance(resolved_chunk_size, int)
+            or resolved_chunk_size <= 0
         ):
             raise DataValidationError(
                 "Chunk size must be a positive integer."
@@ -55,21 +74,43 @@ class StreamingProcessor:
 
         self.path = Path(path)
         self.file_format = file_format
-        self.chunk_size = chunk_size
+        self.chunk_size = resolved_chunk_size
         self.delimiter = delimiter
         self.has_header = has_header
 
     def stream(self) -> Iterator[pd.DataFrame]:
         """Yield dataset chunks from the selected file format."""
 
-        if self.file_format == "csv":
-            yield from self._stream_csv()
+        logger.info(
+            "Streaming started",
+            extra={
+                "context": {
+                    "path": str(self.path),
+                    "file_format": self.file_format,
+                    "chunk_size": self.chunk_size,
+                }
+            },
+        )
 
-        elif self.file_format == "json":
-            yield from self._stream_json()
+        try:
+            if self.file_format == "csv":
+                yield from self._stream_csv()
+            elif self.file_format == "json":
+                yield from self._stream_json()
+            else:
+                yield from self._stream_parquet()
 
-        elif self.file_format == "parquet":
-            yield from self._stream_parquet()
+        except DataLoadingError:
+            logger.exception(
+                "Streaming failed",
+                extra={"context": {"path": str(self.path)}},
+            )
+            raise
+
+        logger.info(
+            "Streaming completed",
+            extra={"context": {"path": str(self.path)}},
+        )
 
     def _stream_csv(self) -> Iterator[pd.DataFrame]:
         """Stream CSV records in configurable chunks."""
@@ -97,13 +138,28 @@ class StreamingProcessor:
                     ]
                     rows = chain([first_row], reader)
 
+                chunk_number = 0
+
                 while True:
                     batch = list(islice(rows, self.chunk_size))
 
                     if not batch:
                         break
 
-                    yield pd.DataFrame(batch, columns=columns)
+                    chunk_number += 1
+                    dataframe = pd.DataFrame(batch, columns=columns)
+
+                    logger.debug(
+                        "CSV chunk processed",
+                        extra={
+                            "context": {
+                                "chunk_number": chunk_number,
+                                "rows": len(dataframe),
+                            }
+                        },
+                    )
+
+                    yield dataframe
 
         except (OSError, UnicodeError, csv.Error, ValueError) as exc:
             raise DataLoadingError(
@@ -116,6 +172,7 @@ class StreamingProcessor:
         try:
             with self.path.open("r", encoding="utf-8") as file:
                 records = []
+                chunk_number = 0
 
                 for line_number, line in enumerate(file, start=1):
                     if not line.strip():
@@ -136,11 +193,37 @@ class StreamingProcessor:
                     records.append(record)
 
                     if len(records) == self.chunk_size:
-                        yield pd.DataFrame(records)
+                        chunk_number += 1
+                        dataframe = pd.DataFrame(records)
+
+                        logger.debug(
+                            "JSON chunk processed",
+                            extra={
+                                "context": {
+                                    "chunk_number": chunk_number,
+                                    "rows": len(dataframe),
+                                }
+                            },
+                        )
+
+                        yield dataframe
                         records = []
 
                 if records:
-                    yield pd.DataFrame(records)
+                    chunk_number += 1
+                    dataframe = pd.DataFrame(records)
+
+                    logger.debug(
+                        "JSON chunk processed",
+                        extra={
+                            "context": {
+                                "chunk_number": chunk_number,
+                                "rows": len(dataframe),
+                            }
+                        },
+                    )
+
+                    yield dataframe
 
         except (OSError, UnicodeError) as exc:
             raise DataLoadingError(
@@ -154,13 +237,30 @@ class StreamingProcessor:
             import pyarrow.parquet as parquet
 
             parquet_file = parquet.ParquetFile(self.path)
+            chunk_number = 0
 
             for batch in parquet_file.iter_batches(
                 batch_size=self.chunk_size
             ):
-                yield batch.to_pandas()
+                chunk_number += 1
+                dataframe = batch.to_pandas()
+
+                logger.debug(
+                    "Parquet chunk processed",
+                    extra={
+                        "context": {
+                            "chunk_number": chunk_number,
+                            "rows": len(dataframe),
+                        }
+                    },
+                )
+
+                yield dataframe
 
         except Exception as exc:
+            if isinstance(exc, DataLoadingError):
+                raise
+
             raise DataLoadingError(
                 f"Unable to stream Parquet file: {exc}"
             ) from exc
